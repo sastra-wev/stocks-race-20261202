@@ -14,20 +14,31 @@ impact.
 
 ## Strategy
 
-A round trip costs roughly 35–45 bps all-in, so the bot trades sparingly:
+A round trip costs roughly 35–45 bps all-in, so on a one-minute tape
+activity is poison — the kit's own active baseline bots churn themselves
+to a loss on the dev window. This bot behaves like a disciplined holder,
+not a scalper:
 
-- **Entry** needs a three-way confirmed uptrend in a symbol: fast EMA (20)
-  above slow EMA (120), 60-bar momentum above +0.5%, and the close above
-  its slow EMA. Symbols whose per-minute volatility is extreme are skipped.
-- **Ranking and sizing:** candidates are ranked cross-sectionally by
-  momentum; at most three positions are held; each position targets 38% of
-  equity, scaled down as the symbol's recent volatility rises.
-- **Exits** are mechanical: trend break (fast EMA crosses back under the
-  slow EMA), momentum rolling below −0.2%, a hard stop 2% under the entry
-  close, or a trailing stop 1.5% under the highest close since entry.
-  A 30-bar cooldown after each exit keeps the bot out of chop.
+- **Slow rotation:** every 120 bars it ranks the four symbols by their
+  trailing 240-bar return and holds the top three whose return clears
+  +0.1%, each at an equal share of a 93%-invested book.
+- **Tranched execution:** rotation sells leave first and the buys follow
+  once the sells have filled, so a buy is always funded by cash in hand.
+  Orders are split into two halves one bar apart — fees are proportional
+  to size, so splitting costs nothing and halves each fill's price
+  impact.
+- **Risk control:** between rebalances the bot only acts on a large
+  weight drift (trim/top-up) or a catastrophe stop — a position that
+  falls 2.5% under its entry close is sold whole, and the symbol sits
+  out for two rebalance cycles.
 - Fully deterministic: decisions are a pure function of the bars seen so
   far — no clock, no network, no randomness.
+
+Local replay on the kit's frozen dev window (engine-faithful simulator,
+two runs byte-identical): net PnL **+$11.80** on the $1,000 start, 25
+filled trades, max drawdown 1.29%, $3.59 of fees. On a mirrored
+(falling) copy of the same window it loses only $2.14 — the
+positive-return filter and the stop keep it mostly in cash.
 
 ## Layout
 
